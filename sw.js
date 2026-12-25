@@ -1,7 +1,7 @@
 /* نظام آمنة سيرف — عامل الخدمة: يحفظ واجهة الفتح فقط (الشعار والصفحة)، ولا يحفظ أي بيانات من النظام.
  * النظام نفسه يُحمَّل دائماً من Google مباشرة، فلا تظهر بيانات قديمة. */
-var CACHE = 'as-shell-v1';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-48.png', 'fonts/tajawal-500.woff', 'fonts/tajawal-800.woff'];
+var CACHE = 'as-shell-v2';
+var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon-48.png', 'tajawal-500.woff', 'tajawal-800.woff'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

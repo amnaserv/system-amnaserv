@@ -41,12 +41,23 @@
   .msg h1{font-size:20px;margin:16px 0 8px}
   .msg p{opacity:.85;line-height:1.8;margin:0 0 18px}
   .msg button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 22px;background:#E3A92A;color:#162A5C;cursor:pointer}
-  .inst{position:fixed;left:16px;bottom:16px;z-index:4;display:none;align-items:center;gap:10px;background:#fff;color:#15224A;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px}
+  .inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;display:none;gap:12px;align-items:flex-start;background:#fff;color:#15224A;border-radius:18px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.3);font-size:14.5px;line-height:1.7;max-width:460px;margin:0 auto;animation:up .35s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
   .inst.on{display:flex}
-  .inst img{width:34px;height:34px;border-radius:8px}
-  .inst button{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+  .inst img{width:46px;height:46px;border-radius:12px;flex:none}
+  .inst .tx{flex:1;min-width:0}
+  .inst .tx b{display:block;font-size:15.5px}
+  .inst .tx small{display:block;color:#4A5578;font-size:13.5px}
+  .inst .tx .k{display:inline-flex;align-items:center;gap:3px;background:#EEF2FB;border-radius:6px;padding:0 6px;font-weight:700;color:#2B4C9B;white-space:nowrap}
+  .inst .bt{display:flex;gap:8px;margin-top:10px}
+  .inst button{font:inherit;border:0;border-radius:12px;padding:9px 16px;cursor:pointer;min-height:42px}
   .inst .go{background:#2B4C9B;color:#fff;font-weight:700}
-  .inst .no{background:transparent;color:#6B7590}
+  .inst .no{background:#F1F3F8;color:#4A5578}
+  .iosar{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;font-size:34px;color:#F9B91E;display:none;animation:bob 1s ease-in-out infinite;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .iosar.on{display:block}
+  .inst.ar{bottom:calc(58px + env(safe-area-inset-bottom))}
+  @keyframes bob{50%{transform:translate(-50%,8px)}}
+  .inst.on~.iosar{}
   @media (prefers-reduced-motion:reduce){.ring svg{animation:none}}
   @media (max-width:600px){.ring{width:150px;height:150px}.ring img{width:118px;height:118px;border-radius:28px}.splash h1{font-size:30px}.sub{font-size:14px}}
 </style>
@@ -72,11 +83,11 @@
   <button type="button" id="retry">إعادة المحاولة</button>
 </div></div>
 
-<div class="inst" id="inst">
+<div class="iosar" id="iosArrow" aria-hidden="true">⬇︎</div>
+<div class="inst" id="inst" role="dialog" aria-live="polite" aria-label="تثبيت النظام">
   <img src="icon-192.png" alt="">
-  <span>ثبّت النظام على جهازك ليفتح كتطبيق مستقل</span>
-  <button type="button" class="go" id="instGo">تثبيت</button>
-  <button type="button" class="no" id="instNo" aria-label="إغلاق">لاحقاً</button>
+  <div class="tx"><b>ثبّت «نظام آمنة سيرف» على جهازك</b><small id="instMsg">يفتح من أيقونته كتطبيق مستقل.</small>
+    <div class="bt"><button type="button" class="go" id="instGo">تثبيت</button><button type="button" class="no" id="instNo">لاحقاً</button></div></div>
 </div>
 
 <iframe id="app" title="نظام آمنة سيرف" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -120,12 +131,25 @@ var SYSTEM_URL = 'https://script.google.com/macros/s/AKfycbzKeDk6S9bhyH584hf3h2p
   else open();
 
   /* التثبيت على سطح المكتب أو الجوال (Chrome و Edge) */
-  var ev = null, inst = document.getElementById('inst'), seen = false;
-  try { seen = localStorage.getItem('as_inst_later') === '1'; } catch (e) {}
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; if (!seen) setTimeout(function () { inst.classList.add('on'); }, 4000); });
-  document.getElementById('instGo').addEventListener('click', function () { inst.classList.remove('on'); if (ev) { ev.prompt(); ev = null; } });
-  document.getElementById('instNo').addEventListener('click', function () { inst.classList.remove('on'); try { localStorage.setItem('as_inst_later', '1'); } catch (e) {} });
-  window.addEventListener('appinstalled', function () { inst.classList.remove('on'); });
+  /* زر «تثبيت» عند أول فتح:
+     - Chrome / Edge / Samsung / Opera: الضغط يثبّت مباشرة.
+     - iPhone / iPad: Apple لا تسمح بالتثبيت التلقائي، فالضغط يُظهر سهماً نحو زر المشاركة بسطر واحد.
+     - غير ذلك: لا يظهر شيء. ولا يظهر إن كان مثبّتاً، ويُؤجَّل أسبوعاً عند «لاحقاً». */
+  var ev = null, inst = document.getElementById('inst'), msg = document.getElementById('instMsg'), go = document.getElementById('instGo'), arrow = document.getElementById('iosArrow');
+  var ua = navigator.userAgent || '', standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var later = 0; try { later = +localStorage.getItem('as_inst_later2') || 0; } catch (e) {}
+  var allowed = !standalone && Date.now() - later > 7 * 864e5;
+  function show() { if (allowed) inst.classList.add('on'); }
+  function hide() { inst.classList.remove('on'); arrow.classList.remove('on'); }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; setTimeout(show, 2000); });
+  if (ios) setTimeout(show, 3000);
+  go.addEventListener('click', function () {
+    if (ev) { hide(); ev.prompt(); ev.userChoice && ev.userChoice.then(function (c) { if (c && c.outcome !== 'accepted') { try { localStorage.setItem('as_inst_later2', String(Date.now())); } catch (x) {} } }); ev = null; return; }
+    if (ios) { msg.innerHTML = 'اضغط <span class="k">⬆︎</span> في الأسفل، ثم <span class="k">إضافة إلى الشاشة الرئيسية</span>'; inst.classList.add('ar'); go.style.display = 'none'; document.getElementById('instNo').textContent = 'حسناً'; arrow.classList.add('on'); }
+  });
+  document.getElementById('instNo').addEventListener('click', function () { hide(); try { localStorage.setItem('as_inst_later2', String(Date.now())); } catch (e) {} });
+  window.addEventListener('appinstalled', hide);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();

@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "نظام آمنة سيرف",
+  "short_name": "آمنة سيرف",
+  "description": "نظام آمنة سيرف للإدارة المتكاملة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#162A5C",
+  "theme_color": "#162A5C",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
